@@ -13,6 +13,12 @@ main{max-width:880px;margin:0 auto;padding:20px}
 video{width:100%;max-width:420px;display:block;margin:0 auto;border-radius:12px;background:#000}
 .lyrics{white-space:pre-line;line-height:1.9;text-align:center;color:#e8e4d8}
 footer{text-align:center;color:#9aa3c7;padding:32px 16px;font-size:.9rem}
+.toolbar{text-align:center;margin:16px 0}
+button{background:#2c3768;color:#f5f1e6;border:1px solid #4a5aa8;border-radius:999px;padding:8px 16px;font-size:1rem;cursor:pointer;margin:4px}
+.move{display:none;text-align:center;margin-bottom:8px}
+body.reordering .move{display:block}
+body.reordering .work{outline:2px dashed #ffd166}
+#orderOut{display:none;width:100%;box-sizing:border-box;background:#0b1026;color:#f5f1e6;border:1px solid #4a5aa8;border-radius:12px;padding:12px;margin-top:8px}
 </style>
 </head>
 <body>
@@ -20,8 +26,9 @@ footer{text-align:center;color:#9aa3c7;padding:32px 16px;font-size:.9rem}
 <h1>✨ 泰勒小絲 AI 作品牆</h1>
 <p class="sub">生圖・生影片・原創音樂 MV・數字人，免費 AI 工具實作紀錄</p>
 </header>
-<main>
-<section class="card">
+<main id="works">
+<div class="toolbar"><button id="toggleReorder" type="button">↕️ 調換 MV 順序</button><button id="copyOrder" type="button" style="display:none">📋 複製新順序給小秘書</button><textarea id="orderOut" rows="3" readonly></textarea></div>
+<section class="card work" data-id="starlight">
 <h2>🎆 跨年夜的星光（2026-12-31）</h2>
 <p>ACE-Step 創作原創歌曲，SadTalker 對嘴 MV。中文歌詞、原創女聲。</p>
 <video controls playsinline src="new-year-starlight.mp4"></video>
@@ -35,17 +42,17 @@ footer{text-align:center;color:#9aa3c7;padding:32px 16px;font-size:.9rem}
 牽著手不怕人海
 幸福會自己走過來</p>
 </section>
-<section class="card">
+<section class="card work" data-id="newyear2027">
 <h2>🎇 2027 元旦新年（2027-01-01）</h2>
 <p>泰勒小絲紅禮服在台北101煙火前賀年：「元旦快樂！祝你二零二七年平安健康！」10 秒直式短片。</p>
 <video controls playsinline src="new-year-2027.mp4"></video>
 </section>
-<section class="card">
+<section class="card work" data-id="rooftop2027">
 <h2>🔥 2027 跨年天台（2027-01-01）</h2>
 <p>泰勒小絲穿黑色短禮服站在天台火焰「2027」中央，結尾台詞：「新年快樂！二零二七年，重新開始！」10 秒直式短片。</p>
 <video controls playsinline src="new-year-rooftop-2027.mp4"></video>
 </section>
-<section class="card">
+<section class="card work" data-id="multiverse2027">
 <h2>🦸‍♀️ 2027 多重宇宙英雄集結（2027-01-01）</h2>
 <p>泰勒小絲 8 個英雄分身集結，結尾台詞：「2027新年快樂！」10 秒直式短片。</p>
 <video controls playsinline src="multiverse-heroes-2027.mp4"></video>
@@ -56,5 +63,41 @@ footer{text-align:center;color:#9aa3c7;padding:32px 16px;font-size:.9rem}
 </section>
 </main>
 <footer>作品皆為 AI 生成・非商用・持續更新中</footer>
+<script>
+(function(){
+var main=document.getElementById('works');
+var toolsCard=main.querySelector('section.card:not(.work)');
+function works(){return Array.prototype.slice.call(main.querySelectorAll('.work'));}
+function applyOrder(ids){ids.forEach(function(id){var el=main.querySelector('[data-id="'+id+'"]');if(el)main.insertBefore(el,toolsCard);});}
+try{var saved=JSON.parse(localStorage.getItem('mvOrder')||'[]');if(saved.length)applyOrder(saved);}catch(e){}
+works().forEach(function(card){
+ var bar=document.createElement('div');bar.className='move';
+ bar.innerHTML='<button type="button" data-dir="-1">⬆️ 上移</button><button type="button" data-dir="1">⬇️ 下移</button>';
+ card.insertBefore(bar,card.firstChild);
+ bar.addEventListener('click',function(ev){
+  var dir=ev.target.getAttribute('data-dir');if(!dir)return;
+  var list=works();var i=list.indexOf(card);var j=i+parseInt(dir,10);
+  if(j<0||j>=list.length)return;
+  if(dir==='-1')main.insertBefore(card,list[j]);else main.insertBefore(list[j],card);
+  save();
+ });
+});
+function save(){try{localStorage.setItem('mvOrder',JSON.stringify(works().map(function(c){return c.getAttribute('data-id');})));}catch(e){}}
+var toggle=document.getElementById('toggleReorder'),copy=document.getElementById('copyOrder'),out=document.getElementById('orderOut');
+toggle.addEventListener('click',function(){
+ var on=document.body.classList.toggle('reordering');
+ toggle.textContent=on?'✅ 完成調序':'↕️ 調換 MV 順序';
+ copy.style.display=on?'inline-block':'none';
+ if(!on)out.style.display='none';
+});
+copy.addEventListener('click',function(){
+ var names=works().map(function(c,i){return (i+1)+'. '+c.querySelector('h2').textContent.trim();});
+ var text='作品網站 MV 新順序：\n'+names.join('\n');
+ out.value=text;out.style.display='block';out.select();
+ if(navigator.clipboard)navigator.clipboard.writeText(text);
+ copy.textContent='✅ 已複製，貼給小秘書即可';
+});
+})();
+</script>
 </body>
 </html>
